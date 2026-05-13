@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Task Manager</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <h1>Task Manager</h1>
+        
+        <!-- Auth Section -->
+        <div id="auth-section">
+            <div class="card">
+                <h2>Login / Register</h2>
+                <input type="text" id="name" placeholder="Name (for register)">
+                <input type="email" id="email" placeholder="Email" required>
+                <input type="password" id="password" placeholder="Password" required>
+                <button onclick="register()">Register</button>
+                <button onclick="login()">Login</button>
+                <p id="auth-message"></p>
+            </div>
+        </div>
+
+        <!-- Task Section -->
+        <div id="task-section" class="hidden">
+            <div class="card">
+                <h2>Welcome, <span id="user-name"></span>!</h2>
+                <button onclick="logout()">Logout</button>
+            </div>
+
+            <div class="card">
+                <h2>Add Task</h2>
+                <input type="text" id="task-title" placeholder="Task title">
+                <textarea id="task-desc" placeholder="Description"></textarea>
+                <button onclick="createTask()">Add Task</button>
+            </div>
+
+            <div class="card">
+                <h2>Your Tasks</h2>
+                <div id="tasks-list"></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
