@@ -9,7 +9,7 @@
 <body>
     <div class="container">
         <h1>Task Manager</h1>
-        
+
         <!-- Auth Section -->
         <div id="auth-section">
             <div class="card">
@@ -23,24 +23,168 @@
             </div>
         </div>
 
-        <!-- Task Section -->
-        <div id="task-section" class="hidden">
-            <div class="card">
-                <h2>Welcome, <span id="user-name"></span>!</h2>
-                <button onclick="logout()">Logout</button>
+        <!-- App Section (post-login) -->
+        <div id="app-section" class="hidden">
+            <div class="card flex-row">
+                <div>
+                    <h2>Welcome, <span id="user-name"></span>!</h2>
+                </div>
+                <div>
+                    <button class="btn-sm" onclick="logout()">Logout</button>
+                </div>
             </div>
 
-            <div class="card">
-                <h2>Add Task</h2>
-                <input type="text" id="task-title" placeholder="Task title">
-                <textarea id="task-desc" placeholder="Description"></textarea>
-                <button onclick="createTask()">Add Task</button>
+            <!-- Tabs -->
+            <div class="tabs">
+                <button class="tab active" data-tab="tasks-tab" onclick="switchTab('tasks-tab')">Tasks</button>
+                <button class="tab" data-tab="projects-tab" onclick="switchTab('projects-tab')">Projects</button>
+                <button class="tab" data-tab="categories-tab" onclick="switchTab('categories-tab')">Categories</button>
+                <button class="tab" data-tab="tags-tab" onclick="switchTab('tags-tab')">Tags</button>
             </div>
 
-            <div class="card">
-                <h2>Your Tasks</h2>
-                <div id="tasks-list"></div>
+            <!-- Tasks Tab -->
+            <div id="tasks-tab" class="tab-content">
+                <!-- Filters -->
+                <div class="card">
+                    <h3>Filters</h3>
+                    <div class="filter-row">
+                        <select id="filter-status">
+                            <option value="">All statuses</option>
+                            <option value="pending">Pending</option>
+                            <option value="in_progress">In Progress</option>
+                            <option value="completed">Completed</option>
+                        </select>
+                        <select id="filter-priority">
+                            <option value="">All priorities</option>
+                            <option value="low">Low</option>
+                            <option value="medium">Medium</option>
+                            <option value="high">High</option>
+                            <option value="urgent">Urgent</option>
+                        </select>
+                        <select id="filter-project">
+                            <option value="">All projects</option>
+                        </select>
+                        <select id="filter-category">
+                            <option value="">All categories</option>
+                        </select>
+                        <button onclick="applyFilters()">Apply</button>
+                        <button onclick="resetFilters()">Reset</button>
+                    </div>
+                </div>
+
+                <!-- Add Task -->
+                <div class="card">
+                    <h3>Add Task</h3>
+                    <input type="text" id="task-title" placeholder="Task title">
+                    <textarea id="task-desc" placeholder="Description"></textarea>
+                    <div class="form-row">
+                        <select id="task-priority">
+                            <option value="low">Low</option>
+                            <option value="medium" selected>Medium</option>
+                            <option value="high">High</option>
+                            <option value="urgent">Urgent</option>
+                        </select>
+                        <input type="date" id="task-due">
+                    </div>
+                    <div class="form-row">
+                        <select id="task-project">
+                            <option value="">No project</option>
+                        </select>
+                        <select id="task-category">
+                            <option value="">No category</option>
+                        </select>
+                    </div>
+                    <div class="form-row">
+                        <select id="task-tags" multiple>
+                        </select>
+                    </div>
+                    <button onclick="createTask()">Add Task</button>
+                </div>
+
+                <!-- Task List -->
+                <div class="card">
+                    <h3>Your Tasks</h3>
+                    <div id="tasks-list"></div>
+                </div>
             </div>
+
+            <!-- Projects Tab -->
+            <div id="projects-tab" class="tab-content hidden">
+                <div class="card">
+                    <h3>Add Project</h3>
+                    <input type="text" id="project-name" placeholder="Project name">
+                    <textarea id="project-desc" placeholder="Description"></textarea>
+                    <div class="form-row">
+                        <input type="color" id="project-color" value="#007bff">
+                    </div>
+                    <button onclick="createProject()">Add Project</button>
+                </div>
+                <div class="card">
+                    <h3>Your Projects</h3>
+                    <div id="projects-list"></div>
+                </div>
+            </div>
+
+            <!-- Categories Tab -->
+            <div id="categories-tab" class="tab-content hidden">
+                <div class="card">
+                    <h3>Add Category</h3>
+                    <input type="text" id="category-name" placeholder="Category name">
+                    <div class="form-row">
+                        <input type="color" id="category-color" value="#6c757d">
+                    </div>
+                    <button onclick="createCategory()">Add Category</button>
+                </div>
+                <div class="card">
+                    <h3>Your Categories</h3>
+                    <div id="categories-list"></div>
+                </div>
+            </div>
+
+            <!-- Tags Tab -->
+            <div id="tags-tab" class="tab-content hidden">
+                <div class="card">
+                    <h3>Add Tag</h3>
+                    <input type="text" id="tag-name" placeholder="Tag name">
+                    <div class="form-row">
+                        <input type="color" id="tag-color" value="#28a745">
+                    </div>
+                    <button onclick="createTag()">Add Tag</button>
+                </div>
+                <div class="card">
+                    <h3>Your Tags</h3>
+                    <div id="tags-list"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Task Detail Modal -->
+    <div id="task-modal" class="modal hidden">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal()">&times;</span>
+            <h2 id="modal-task-title"></h2>
+            <p id="modal-task-desc"></p>
+            <p><strong>Status:</strong> <span id="modal-task-status"></span></p>
+            <p><strong>Priority:</strong> <span id="modal-task-priority"></span></p>
+            <p><strong>Due:</strong> <span id="modal-task-due"></span></p>
+            <p><strong>Tags:</strong> <span id="modal-task-tags"></span></p>
+
+            <hr>
+            <h3>Subtasks</h3>
+            <div class="form-row">
+                <input type="text" id="subtask-input" placeholder="Add subtask">
+                <button class="btn-sm" onclick="addSubtask()">Add</button>
+            </div>
+            <div id="modal-subtasks"></div>
+
+            <hr>
+            <h3>Comments</h3>
+            <div class="form-row">
+                <textarea id="comment-input" placeholder="Write a comment..." rows="2"></textarea>
+                <button class="btn-sm" onclick="addComment()">Post</button>
+            </div>
+            <div id="modal-comments"></div>
         </div>
     </div>
 

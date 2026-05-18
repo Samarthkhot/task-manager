@@ -1,7 +1,9 @@
 openapi: 3.0.0
 info:
   title: Task Manager API
-  version: 1.0.0
+  version: 2.0.0
+  description: Advanced Task Manager with projects, categories, tags, comments, and subtasks
+
 paths:
   /:
     get:
@@ -9,9 +11,12 @@ paths:
       responses:
         '200':
           description: API is running
+
+  # ─── Auth ───
   /api/auth/register:
     post:
       summary: Register a new user
+      tags: [Auth]
       requestBody:
         required: true
         content:
@@ -20,12 +25,9 @@ paths:
               type: object
               required: [name, email, password]
               properties:
-                name:
-                  type: string
-                email:
-                  type: string
-                password:
-                  type: string
+                name: { type: string }
+                email: { type: string }
+                password: { type: string }
       responses:
         '201':
           description: User created
@@ -33,9 +35,11 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/User'
+
   /api/auth/login:
     post:
       summary: Login user
+      tags: [Auth]
       requestBody:
         required: true
         content:
@@ -44,10 +48,8 @@ paths:
               type: object
               required: [email, password]
               properties:
-                email:
-                  type: string
-                password:
-                  type: string
+                email: { type: string }
+                password: { type: string }
       responses:
         '200':
           description: Login successful
@@ -56,15 +58,29 @@ paths:
               schema:
                 type: object
                 properties:
-                  token:
-                    type: string
-                  user:
-                    $ref: '#/components/schemas/User'
+                  token: { type: string }
+                  user: { $ref: '#/components/schemas/User' }
+
+  # ─── Tasks ───
   /api/tasks:
     get:
-      summary: Get all tasks for authenticated user
+      summary: Get all tasks for authenticated user (with optional filters)
+      tags: [Tasks]
       security:
         - bearerAuth: []
+      parameters:
+        - in: query
+          name: status
+          schema: { type: string, enum: [pending, in_progress, completed] }
+        - in: query
+          name: priority
+          schema: { type: string, enum: [low, medium, high, urgent] }
+        - in: query
+          name: project_id
+          schema: { type: integer }
+        - in: query
+          name: category_id
+          schema: { type: integer }
       responses:
         '200':
           description: List of tasks
@@ -72,10 +88,10 @@ paths:
             application/json:
               schema:
                 type: array
-                items:
-                  $ref: '#/components/schemas/Task'
+                items: { $ref: '#/components/schemas/Task' }
     post:
       summary: Create a task
+      tags: [Tasks]
       security:
         - bearerAuth: []
       requestBody:
@@ -86,85 +102,596 @@ paths:
               type: object
               required: [title]
               properties:
-                title:
-                  type: string
-                description:
-                  type: string
+                title: { type: string }
+                description: { type: string }
+                priority: { type: string, enum: [low, medium, high, urgent] }
+                due_date: { type: string, format: date }
+                project_id: { type: integer }
+                category_id: { type: integer }
+                tags: { type: array, items: { type: integer } }
       responses:
         '201':
           description: Task created
           content:
             application/json:
-              schema:
-                $ref: '#/components/schemas/Task'
+              schema: { $ref: '#/components/schemas/Task' }
+
   /api/tasks/{id}:
-    put:
-      summary: Update a task
+    get:
+      summary: Get a single task by ID
+      tags: [Tasks]
       security:
         - bearerAuth: []
       parameters:
         - in: path
           name: id
           required: true
-          schema:
-            type: integer
+          schema: { type: integer }
+      responses:
+        '200':
+          description: Task details
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Task' }
+    put:
+      summary: Update a task
+      tags: [Tasks]
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
       requestBody:
         content:
           application/json:
             schema:
               type: object
               properties:
-                title:
-                  type: string
-                description:
-                  type: string
-                status:
-                  type: string
-                  enum: [pending, in_progress, completed]
+                title: { type: string }
+                description: { type: string }
+                status: { type: string, enum: [pending, in_progress, completed] }
+                priority: { type: string, enum: [low, medium, high, urgent] }
+                due_date: { type: string, format: date }
+                project_id: { type: integer }
+                category_id: { type: integer }
+                tags: { type: array, items: { type: integer } }
       responses:
         '200':
           description: Task updated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Task' }
     delete:
       summary: Delete a task
+      tags: [Tasks]
       security:
         - bearerAuth: []
       parameters:
         - in: path
           name: id
           required: true
-          schema:
-            type: integer
+          schema: { type: integer }
       responses:
         '200':
           description: Task deleted
+
+  # ─── Comments (nested under tasks) ───
+  /api/tasks/{taskId}/comments:
+    get:
+      summary: Get all comments for a task
+      tags: [Comments]
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: taskId
+          required: true
+          schema: { type: integer }
+      responses:
+        '200':
+          description: List of comments
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Comment' }
+    post:
+      summary: Add a comment to a task
+      tags: [Comments]
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: taskId
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [content]
+              properties:
+                content: { type: string }
+      responses:
+        '201':
+          description: Comment created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Comment' }
+
+  /api/tasks/{taskId}/comments/{id}:
+    delete:
+      summary: Delete a comment
+      tags: [Comments]
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: taskId
+          required: true
+          schema: { type: integer }
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        '200':
+          description: Comment deleted
+
+  # ─── Subtasks (nested under tasks) ───
+  /api/tasks/{taskId}/subtasks:
+    get:
+      summary: Get all subtasks for a task
+      tags: [Subtasks]
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: taskId
+          required: true
+          schema: { type: integer }
+      responses:
+        '200':
+          description: List of subtasks
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Subtask' }
+    post:
+      summary: Add a subtask
+      tags: [Subtasks]
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: taskId
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title]
+              properties:
+                title: { type: string }
+      responses:
+        '201':
+          description: Subtasks list after creation
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Subtask' }
+
+  /api/tasks/{taskId}/subtasks/{id}/toggle:
+    put:
+      summary: Toggle subtask completion
+      tags: [Subtasks]
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: taskId
+          required: true
+          schema: { type: integer }
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        '200':
+          description: Subtask toggled
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Subtask' }
+
+  /api/tasks/{taskId}/subtasks/{id}:
+    delete:
+      summary: Delete a subtask
+      tags: [Subtasks]
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: taskId
+          required: true
+          schema: { type: integer }
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        '200':
+          description: Subtask deleted
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Subtask' }
+
+  # ─── Tags ───
+  /api/tags:
+    get:
+      summary: Get all tags
+      tags: [Tags]
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: List of tags
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Tag' }
+    post:
+      summary: Create a tag
+      tags: [Tags]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string }
+                color: { type: string }
+      responses:
+        '201':
+          description: Tag created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Tag' }
+
+  /api/tags/{id}:
+    get:
+      summary: Get a tag by ID
+      tags: [Tags]
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        '200':
+          description: Tag details
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Tag' }
+    put:
+      summary: Update a tag
+      tags: [Tags]
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string }
+                color: { type: string }
+      responses:
+        '200':
+          description: Tag updated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Tag' }
+    delete:
+      summary: Delete a tag
+      tags: [Tags]
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        '200':
+          description: Tag deleted
+
+  # ─── Projects ───
+  /api/projects:
+    get:
+      summary: Get all projects
+      tags: [Projects]
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: List of projects
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Project' }
+    post:
+      summary: Create a project
+      tags: [Projects]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string }
+                description: { type: string }
+                color: { type: string }
+      responses:
+        '201':
+          description: Project created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Project' }
+
+  /api/projects/{id}:
+    get:
+      summary: Get a project by ID
+      tags: [Projects]
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        '200':
+          description: Project details
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Project' }
+    put:
+      summary: Update a project
+      tags: [Projects]
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string }
+                description: { type: string }
+                color: { type: string }
+      responses:
+        '200':
+          description: Project updated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Project' }
+    delete:
+      summary: Delete a project
+      tags: [Projects]
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        '200':
+          description: Project deleted
+
+  # ─── Categories ───
+  /api/categories:
+    get:
+      summary: Get all categories
+      tags: [Categories]
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: List of categories
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Category' }
+    post:
+      summary: Create a category
+      tags: [Categories]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string }
+                color: { type: string }
+      responses:
+        '201':
+          description: Category created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Category' }
+
+  /api/categories/{id}:
+    get:
+      summary: Get a category by ID
+      tags: [Categories]
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        '200':
+          description: Category details
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Category' }
+    put:
+      summary: Update a category
+      tags: [Categories]
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string }
+                color: { type: string }
+      responses:
+        '200':
+          description: Category updated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Category' }
+    delete:
+      summary: Delete a category
+      tags: [Categories]
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        '200':
+          description: Category deleted
+
 components:
   schemas:
     User:
       type: object
       properties:
-        id:
-          type: integer
-        name:
-          type: string
-        email:
-          type: string
-        created_at:
-          type: string
+        id: { type: integer }
+        name: { type: string }
+        email: { type: string }
+        created_at: { type: string }
+
     Task:
       type: object
       properties:
-        id:
-          type: integer
-        title:
-          type: string
-        description:
-          type: string
-        status:
-          type: string
-        user_id:
-          type: integer
-        created_at:
-          type: string
+        id: { type: integer }
+        title: { type: string }
+        description: { type: string }
+        status: { type: string }
+        priority: { type: string }
+        due_date: { type: string, nullable: true }
+        user_id: { type: integer }
+        project_id: { type: integer, nullable: true }
+        category_id: { type: integer, nullable: true }
+        created_at: { type: string }
+        updated_at: { type: string }
+        tags: { type: array, items: { $ref: '#/components/schemas/Tag' } }
+
+    Comment:
+      type: object
+      properties:
+        id: { type: integer }
+        content: { type: string }
+        task_id: { type: integer }
+        user_id: { type: integer }
+        user_name: { type: string }
+        created_at: { type: string }
+
+    Subtask:
+      type: object
+      properties:
+        id: { type: integer }
+        title: { type: string }
+        is_completed: { type: boolean }
+        task_id: { type: integer }
+        created_at: { type: string }
+
+    Tag:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        color: { type: string }
+        user_id: { type: integer }
+        created_at: { type: string }
+
+    Project:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        description: { type: string }
+        color: { type: string }
+        user_id: { type: integer }
+        task_count: { type: integer }
+        created_at: { type: string }
+        updated_at: { type: string }
+
+    Category:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        color: { type: string }
+        user_id: { type: integer }
+        task_count: { type: integer }
+        created_at: { type: string }
+
   securitySchemes:
     bearerAuth:
       type: http
